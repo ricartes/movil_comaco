@@ -106,3 +106,19 @@ The system MUST NOT let the save-time trace write alter what the association scr
 - GIVEN a guía was saved with a save-time trace and no active association
 - WHEN the operator later completes an association for that guía
 - THEN the association's `UPDATE GDE` values persist
+
+### Requirement: Coherence Invariant Stays Reachable-Safe By Construction
+
+The server's `DT_GDE_QrTrazabilidad.ValidarCoherencia` enforces, whenever `QR_ASOCIACION_ID` is non-empty, that `QR_ASOCIACION_RESULTADO='VALIDADO_GEOCERCA'` requires `QR_TRAZABILIDAD_VALIDADO=1`, and `QR_ASOCIACION_RESULTADO='PERMITIDO_CON_ADVERTENCIA'` requires `QR_TRAZABILIDAD_VALIDADO=0` AND `QR_TRAZABILIDAD_FLAG_CONTROL=1`. The system MUST NOT expose a production code path that terminates an association while leaving `QR_ASOCIACION_ID`/`QR_ASOCIACION_RESULTADO` populated on a `GDE` row whose `QR_ASOCIACION_ESTADO` no longer blocks `aplicar_trazabilidad_qr_en_guardado`'s guard, because a later save could then rewrite `QR_TRAZABILIDAD_VALIDADO`/`_FLAG_CONTROL` to a combination inconsistent with the surviving `QR_ASOCIACION_RESULTADO` and trigger a server `InvalidOperationException` on the next upload.
+
+#### Scenario: Discarding a released association clears the trap by removing the row
+
+- GIVEN an association reaches its terminal `LIBERADA` state through the production discard path
+- WHEN `DATOS_finalizarLiberacionYDescartarQrGde` runs
+- THEN the `GDE` row is deleted, so no stale `QR_ASOCIACION_ID`/`QR_ASOCIACION_RESULTADO` can survive to conflict with a later save
+
+#### Scenario: No production path sets LIBERADA without discarding the row
+
+- GIVEN the codebase after this change
+- WHEN searching for callers that set `GDE.QR_ASOCIACION_ESTADO='LIBERADA'` without deleting the row and without clearing `QR_ASOCIACION_ID`/`QR_ASOCIACION_RESULTADO`
+- THEN none exist in production code
