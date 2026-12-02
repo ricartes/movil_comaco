@@ -236,6 +236,21 @@ final class PowerPolicyInspector {
         device.put("securityPatch", Build.VERSION.SDK_INT >= 23
                 ? Build.VERSION.SECURITY_PATCH
                 : "API_NO_DISPONIBLE");
+        // Hardware capacity: low-memory phones kill the app while the camera is open.
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        boolean memoryKnown = false;
+        if (activity != null) {
+            try {
+                activity.getMemoryInfo(memory);
+                memoryKnown = true;
+            } catch (RuntimeException ignored) {
+                memoryKnown = false;
+            }
+        }
+        device.put("totalMemMb", memoryKnown ? (Object) (memory.totalMem / (1024L * 1024L)) : JSONObject.NULL);
+        device.put("lowRamDevice", activity != null ? (Object) activity.isLowRamDevice() : JSONObject.NULL);
+        device.put("memoryClassMb", activity != null ? (Object) activity.getMemoryClass() : JSONObject.NULL);
+        device.put("cpuCores", Runtime.getRuntime().availableProcessors());
 
         JSONObject application = applicationInfo();
 

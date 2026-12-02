@@ -200,7 +200,7 @@ test('11 INFORMAR DESPACHO and the login offer the dispatch in progress', () => 
     const click = principal.slice(principal.indexOf('async function clickEmisionFaena'), principal.indexOf('function login()'));
     assert.match(click, /if \(isAutomatic\) \{\s*abrirEmisionDespacho\(\);/);
     assert.doesNotMatch(click, /navigate\("\/EmisionDesdeFaena\/0\/-1\/0"\)/);
-    assert.match(principal, /controlarTrackingDinamico\(\);\s*ofrecerDespachoEnCursoTrasLogin\(\);/);
+    assert.match(principal, /controlarTrackingDinamico\(\);\s*advertirSiEquipoNoOptimo\(\)\.then\(ofrecerDespachoEnCursoTrasLogin\);/);
     const index = read('www/index.html');
     const serviceAt = index.indexOf('js/Services/DespachoEnCurso.js');
     assert.ok(serviceAt > 0 && serviceAt < index.indexOf('js/Vistas/Principal.js'));

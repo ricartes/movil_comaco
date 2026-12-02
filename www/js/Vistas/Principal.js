@@ -774,7 +774,7 @@ document.addEventListener("deviceready", async function () {
 
                 // 🔹 iniciar control periódico
                 controlarTrackingDinamico();
-                ofrecerDespachoEnCursoTrasLogin();
+                advertirSiEquipoNoOptimo().then(ofrecerDespachoEnCursoTrasLogin);
 
             }
         });
