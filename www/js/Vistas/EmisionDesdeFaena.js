@@ -475,6 +475,7 @@ async function recargarr_datos_gde(id_gde) {
         try {
             gde_actual = await seleccionarGdeProveedor(id_gde);
             Guardar_dato_local("id_proceso_activo", id_gde);
+            marcarDespachoEnCurso(id_gde, gde_actual.ID_UNICO_MOVIL);
             Guardar_dato_local("id_unico_proceso_activo", gde_actual.ID_UNICO_MOVIL);
             Guardar_dato_local("hora_inicio_proceso", Date.now());
             datos.metadata.rol = gde_actual?.GDE_COD_ORIGEN ?? null;
@@ -586,6 +587,7 @@ function guardar_datos_guia(latitud, longitud) {
                 DATOS_guarda_gde_proveedor(gde, async function (result_guardado) {
 
                     Guardar_dato_local("id_proceso_activo", result_guardado.insertId);
+                    marcarDespachoEnCurso(result_guardado.insertId, gde.ID_UNICO_MOVIL);
                     Guardar_dato_local("id_unico_proceso_activo", gde.ID_UNICO_MOVIL);
                     Guardar_dato_local("hora_inicio_proceso", Date.now());
 
@@ -712,6 +714,7 @@ function volver_menu() {
 
     app.dialog.confirm('¿Está seguro que desea volver al menú principal?', "Emisión", function () {
         inicializarDatosGde();
+        olvidarDespachoEnCurso();
         (async () => {
 
             let datos = await generarDataTrazabilidad(

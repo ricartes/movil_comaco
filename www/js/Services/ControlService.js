@@ -5,6 +5,7 @@ function ControlServiceAnular(id = null, latitud, longitud, tipoCoordenada, mens
             DATOS_cambiar_estado_gde_proveedores(id, estado, function (result1) {
                 DATOS_cambiar_estado_gde_evidencia(id, estado, function (result2) {
                     DATOS_motivo_anulacion_gde(id, mensaje, function (result3) {
+                        olvidarDespachoEnCurso();
                         if (tipoCoordenada == "F") {
                             DATOS_Actualiza_PuntoFinal(id, latitud, longitud, function (result) {
                                 inicializarDatosGde();

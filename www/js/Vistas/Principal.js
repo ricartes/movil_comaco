@@ -774,6 +774,7 @@ document.addEventListener("deviceready", async function () {
 
                 // 🔹 iniciar control periódico
                 controlarTrackingDinamico();
+                ofrecerDespachoEnCursoTrasLogin();
 
             }
         });
@@ -980,7 +981,7 @@ async function clickEmisionFaena() {
                 validateAutomaticDateTimeZone((isAutomatic) => {
                     app.dialog.close();
                     if (isAutomatic) {
-                        mainView.router.navigate("/EmisionDesdeFaena/0/-1/0");
+                        abrirEmisionDespacho();
                     } else {
                         app.dialog.alert(`(${fecha_hora}) Se ha detectado que la configuración de fecha/hora NO está en automático. Favor configurar la fecha/hora en automático y reintentar.`, "GFE");
                     }
