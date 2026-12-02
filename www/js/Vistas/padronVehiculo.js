@@ -332,7 +332,7 @@ async function cargar_evidencia_padron_vehiculo(evidencia, tipo) {
                         if (debeAnular) {
                             permiteIngresoFotografiasPadronVehiculo = false;
                             app.dialog.close();
-                            ControlServiceAnular(idgde_acutal, resultado.latitud, resultado.longitud, "", `${constantes.mensajeGeocercaNoValida} (CAPTURA EVIDENCIA PADRÓN VEHÍCULO)`).then((anula) => {
+                            ControlServiceAnular(id_gde_actual, resultado.latitud, resultado.longitud, "", `${constantes.mensajeGeocercaNoValida} (CAPTURA EVIDENCIA PADRÓN VEHÍCULO)`).then((anula) => {
                                 if (anula) {
                                     (async () => {
                                         let datos = await generarDataTrazabilidad(

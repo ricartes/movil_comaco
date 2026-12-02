@@ -82,7 +82,7 @@ document.addEventListener("gpsOnDetected", async function (e) {
 
     const procesoActual = Obtener_dato_local("id_proceso_activo");
     if (procesoActual && procesoActual !== "") {
-        const gde_actual = await seleccionarGdeProveedor(id_gde_actual);
+        const gde_actual = await seleccionarGdeProveedor(procesoActual);
 
         try {
             // Manejar trazabilidad y logs

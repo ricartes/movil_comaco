@@ -315,7 +315,7 @@ async function guardar_guia() {
 
                 validarGeocerca(gdeRol).then((resultadoGeocerca) => {
                     let resultadoValidacion = resultadoGeocerca.validacion;
-                    validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.inicial).then(async (resultado) => {
+                    validarCierreControl(resultadoValidacion, idgde_acutal, constantes.tipoPunto.inicial).then(async (resultado) => {
 
                         let intentos = 0;
                         let resultadoUbicacionSimulada = await detectarUbicacionSimulada();
@@ -474,6 +474,8 @@ async function recargarr_datos_gde(id_gde) {
 
         try {
             gde_actual = await seleccionarGdeProveedor(id_gde);
+            // The geofence check uses the predio role, normally set by cambia_proyecto when the predio is tapped.
+            gdeRol = gde_actual.GDE_COD_ORIGEN ?? null;
             Guardar_dato_local("id_proceso_activo", id_gde);
             marcarDespachoEnCurso(id_gde, gde_actual.ID_UNICO_MOVIL);
             Guardar_dato_local("id_unico_proceso_activo", gde_actual.ID_UNICO_MOVIL);
@@ -511,6 +513,7 @@ async function recargarr_datos_gde(id_gde) {
 
 
     } else {
+        gdeRol = null;
         await obtenerUbicacionEInsertarLog(
             Obtener_dato_local('user_activo'),
             datos
@@ -701,7 +704,15 @@ function recargar_combo_transportista2() {
 
     $$("#lb_patente").val(gde_actual.GDE_PATENTE_CAMION);
     $$("#tx_patente_carro").val(gde_actual.GDE_PATENTE_CARRO);
-    $$("#lb_rut_transportista").val(gde_actual.GDE_PATENTE_CAMION);
+    // The GDE does not store the carrier RUT: take it from the registered transport, or ask for it again.
+    $$("#lb_rut_transportista").val("");
+    DATOS_seleccionar_transportePorPatente(String(gde_actual.GDE_PATENTE_CAMION || "").toUpperCase(), function (result) {
+        if (result != -1 && result[0]) {
+            $$("#lb_rut_transportista").val(result[0].RUT_TRANSPORTISTA);
+        } else {
+            $$("#datos_transportista").css("display", "block");
+        }
+    });
     $$("#lb_nombre_transportista").val(gde_actual.GDE_NOMBRE_TRANSPORTISTA);
     $$("#lb_cod_transportista").val(gde_actual.GDE_COD_TRANSPORTISTA);
     $$("#tx_rut_chofer").val(gde_actual.GDE_RUT_CONDUCTOR);
@@ -824,7 +835,7 @@ async function obtener_punto_inicial() {
 
 
                 let resultadoValidacion = resultadoGeocerca.validacion;
-                validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.inicial).then(async (resultado) => {
+                validarCierreControl(resultadoValidacion, idgde_acutal, constantes.tipoPunto.inicial).then(async (resultado) => {
                     //si debe cerrar control
 
                     let intentos = 0;
@@ -1039,7 +1050,7 @@ async function cambia_proyecto(codproyecto, rol) {
         if (configuracionGeocercas.habilitado && configuracionGeocercas.habilitadoPorAccion.seleccionPredio) {
             validarGeocerca(rol).then((resultado) => {
                 let resultadoValidacion = resultado.validacion;
-                validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.inicial).then(async (resultado) => {
+                validarCierreControl(resultadoValidacion, idgde_acutal, constantes.tipoPunto.inicial).then(async (resultado) => {
 
                     let intentos = 0;
                     let resultadoUbicacionSimulada = await detectarUbicacionSimulada();
