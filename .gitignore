@@ -108,3 +108,8 @@ junit*.xml
 # Local agent tooling (machine-specific absolute paths)
 # =========================
 .atl/
+
+# =========================
+# Local evidence (videos, screenshots)
+# =========================
+antecedentes/
