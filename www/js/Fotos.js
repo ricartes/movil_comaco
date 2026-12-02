@@ -242,19 +242,110 @@ function capturePhotoWithFile(idgde, tipo_evidencia) {
 
     id_gde = idgde;
     tipoevidencia = tipo_evidencia;
+    guardarContextoCamaraPendiente(idgde, tipo_evidencia);
 
-    navigator.camera.getPicture(onPhotoFileSuccess, onFail, {
-        quality: 90, destinationType: Camera.DestinationType.FILE_URI, targetWidth: 1920,
+    // Quality 70 keeps the decoded bitmap and the uploaded file smaller, which lowers
+    // memory pressure on low-end devices while the camera is in the foreground.
+    navigator.camera.getPicture(function (imageData) {
+        limpiarContextoCamaraPendiente();
+        onPhotoFileSuccess(imageData);
+    }, function (message) {
+        limpiarContextoCamaraPendiente();
+        onFail(message);
+    }, {
+        quality: 70, destinationType: Camera.DestinationType.FILE_URI, targetWidth: 1920,
         targetHeight: 1080
     });
 }
 
 
-// Called if something bad happens. 
-//  
+// Called if something bad happens.
+//
 function onFail(message) {
     alert('Failed because: ' + message);
 }
+
+
+/*
+  Camera results after the app was recreated.
+
+  When Android kills the WebView (or the whole process) while the camera is open,
+  the photo is not delivered to the original callbacks: Cordova delivers it through
+  the "resume" event as `event.pendingResult`. The page that requested the photo,
+  with its geofence and retry validations, no longer exists, so the photo cannot be
+  processed safely here. The user is told to capture the evidence again.
+*/
+var CAMERA_PENDING_CONTEXT_KEY = "camera_pending_context";
+var CAMERA_SERVICE_NAME = "Camera";
+var MENSAJE_FOTO_NO_GUARDADA = "El teléfono cerró la aplicación mientras la cámara estaba abierta y la fotografía no se guardó. Vuelva a ingresar al despacho y capture nuevamente la evidencia.";
+
+function guardarContextoCamaraPendiente(idgde, tipo_evidencia) {
+    Guardar_dato_local(CAMERA_PENDING_CONTEXT_KEY, JSON.stringify({
+        id_gde: idgde,
+        tipo_evidencia: tipo_evidencia,
+        fecha_ms: Date.now()
+    }));
+}
+
+function limpiarContextoCamaraPendiente() {
+    Borrar_dato_local(CAMERA_PENDING_CONTEXT_KEY);
+}
+
+function leerContextoCamaraPendiente() {
+    var valor = Obtener_dato_local(CAMERA_PENDING_CONTEXT_KEY);
+    if (!valor) {
+        return null;
+    }
+    try {
+        return JSON.parse(valor);
+    } catch (e) {
+        return null;
+    }
+}
+
+/**
+ * Decides what to do with a camera result delivered through the resume event.
+ * Pure function: no side effects, so it can be unit tested.
+ *
+ * @returns {{accion: "ignorar"} | {accion: "descartar"} | {accion: "avisar", mensaje: string, contexto: object|null}}
+ */
+function resolverResultadoCamaraPendiente(pendingResult, contexto) {
+    if (!pendingResult || pendingResult.pluginServiceName !== CAMERA_SERVICE_NAME) {
+        return { accion: "ignorar" };
+    }
+    if (pendingResult.pluginStatus !== "OK") {
+        return { accion: "descartar" };
+    }
+    return { accion: "avisar", mensaje: MENSAJE_FOTO_NO_GUARDADA, contexto: contexto || null };
+}
+
+function manejarResultadoCamaraPendiente(event) {
+    var decision = resolverResultadoCamaraPendiente(event && event.pendingResult, leerContextoCamaraPendiente());
+    if (decision.accion === "ignorar") {
+        return;
+    }
+    limpiarContextoCamaraPendiente();
+    if (decision.accion === "avisar") {
+        // Cordova may fire this resume event while index.html is still parsing, before
+        // Principal.js creates `app`. A native alert() at that point blocks the page
+        // load and Cordova aborts it with a load TIMEOUT ("Application Error"), so the
+        // warning waits for deviceready, which Cordova fires after every script ran
+        // (and immediately for listeners added after it already fired).
+        document.addEventListener("deviceready", function () {
+            mostrarAvisoFotoNoGuardada(decision.mensaje);
+        }, false);
+    }
+}
+
+function mostrarAvisoFotoNoGuardada(mensaje) {
+    if (typeof app !== "undefined" && app && app.dialog) {
+        app.dialog.alert(mensaje, "GFE");
+    } else {
+        console.warn("[Fotos] " + mensaje);
+    }
+}
+
+document.addEventListener("resume", manejarResultadoCamaraPendiente, false);
 
 
 function borra_archivo_foto(idgde, RutaImagen) {

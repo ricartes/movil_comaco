@@ -1,0 +1,11 @@
+{
+  "name": "cordova-plugin-comaco-webview-recovery",
+  "version": "1.0.0",
+  "description": "Recovers the Cordova activity when Android kills the WebView render process.",
+  "cordova": {
+    "id": "cordova-plugin-comaco-webview-recovery",
+    "platforms": ["android"]
+  },
+  "keywords": ["cordova", "android", "webview", "renderer", "comaco"],
+  "license": "UNLICENSED"
+}

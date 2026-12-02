@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    id="cordova-plugin-comaco-webview-recovery"
+    version="1.0.0">
+    <name>ComacoWebViewRecovery</name>
+    <description>Recovers the Cordova activity when Android kills the WebView render process.</description>
+
+    <engines>
+        <engine name="cordova-android" version=">=13.0.0" />
+    </engines>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="ComacoWebViewRecovery">
+                <param name="android-package"
+                    value="io.gestionasi.comaco.webview.ComacoWebViewRecoveryPlugin" />
+                <param name="onload" value="true" />
+            </feature>
+        </config-file>
+
+        <source-file src="src/android/ComacoWebViewRecoveryPlugin.java"
+            target-dir="app/src/main/java/io/gestionasi/comaco/webview" />
+    </platform>
+</plugin>
