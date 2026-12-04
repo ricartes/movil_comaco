@@ -322,6 +322,14 @@ function cargar_datos_evidencia(id_gde) {
 
 
 async function confirmaCargaEvidencia(id_gde) {
+    try {
+        await confirmaCargaEvidencia_interno(id_gde);
+    } catch (error) {
+        manejarErrorProcesoEvidencia("EVIDENCIA_ADICIONAL", error);
+    }
+}
+
+async function confirmaCargaEvidencia_interno(id_gde) {
     app.dialog.progress("Cargando...")
     let datos = await generarDataTrazabilidad(
         TipoAccionTypes.CAPTURA_EVIDENCIA_ADICIONAL,
@@ -348,7 +356,7 @@ async function confirmaCargaEvidencia(id_gde) {
 
         validarGeocerca(gde_actual.GDE_COD_ORIGEN).then((resultadoGeocerca) => {
             let resultadoValidacion = resultadoGeocerca.validacion;
-            validarCierreControl(resultadoValidacion, id_gde, constantes.tipoPunto.final).then(async (resultado) => {
+            return validarCierreControl(resultadoValidacion, id_gde, constantes.tipoPunto.final).then(async (resultado) => {
 
                 let intentos = 0;
                 let resultadoUbicacionSimulada = await detectarUbicacionSimulada();
@@ -470,9 +478,7 @@ async function confirmaCargaEvidencia(id_gde) {
 
 
         }).catch((e) => {
-            app.dialog.close();
-            app.dialog.alert(e, "GFE");
-            reject(e);
+            manejarRechazoEvidencia("EVIDENCIA_ADICIONAL", e);
         });
 
 

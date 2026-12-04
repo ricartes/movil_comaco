@@ -89,11 +89,12 @@ test('6 a normal camera success still moves the picture and clears the pending c
     assert.equal(storage.has('camera_pending_context'), false);
 });
 
-test('7 a camera failure still alerts the reason and clears the pending context', () => {
+test('7 cancelling the camera shows nothing and clears the pending context', () => {
     const { context, storage, calls } = loadFotos();
     context.capturePhotoWithFile('gde-1', 1);
     calls.getPicture[0].fail('No Image Selected');
-    assert.deepEqual(calls.alerts, ['Failed because: No Image Selected']);
+    assert.deepEqual(calls.alerts, []);
+    assert.deepEqual(calls.dialogAlerts, []);
     assert.equal(storage.has('camera_pending_context'), false);
 });
 

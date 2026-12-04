@@ -1,49 +1,77 @@
-// Función asincrónica para obtener la ubicación y insertar en la base de datos
-async function obtenerUbicacionEInsertarLog(userUsuario, datos, location = null) {
-    return new Promise(async (resolve, reject) => {
-        let ubicacionObtenida = false;
+// Upper bound for each step of the trace (location and local insert). The trace is an audit
+// log: it must never keep the driver waiting on "Cargando..." (Crashlytics, 2026-12).
+var TRAZABILIDAD_LIMITE_MS = 15000;
 
-        try {
-
-            // Si no hay una ubicación o la última es demasiado antigua
-            if (!location || esUbicacionAntigua(location.time)) {
-                const position = await new Promise((positionResolve, positionReject) => {
-                    navigator.geolocation.getCurrentPosition(
-                        positionResolve,
-                        positionReject,
-                        {
-                            enableHighAccuracy: true,
-                            timeout: 10000,
-                            maximumAge: 0
-                        }
-                    );
-                });
-
-                datos.latitud = position.coords.latitude;
-                datos.longitud = position.coords.longitude;
-                datos.timestamp = position.timestamp;
-            } else {
-                // Usar la última ubicación conocida
-                datos.latitud = location.latitude;
-                datos.longitud = location.longitude;
-                datos.timestamp = location.time;
-                datos.provider = location.provider;
-            }
-
-            ubicacionObtenida = true;
-        } catch (error) {
-            console.error('Error al obtener la ubicación:', error.message);
-        } finally {
-            datos.ubicacionObtenida = ubicacionObtenida;
-            try {
-                // Insertar el log de usuario con la ubicación (incluso si no se obtiene la ubicación)
-                await insertLogUsuario(userUsuario, datos);
-                resolve(datos);
-            } catch (error) {
-                reject('Error al insertar el log de usuario: ' + error);
-            }
+function reportarErrorNoFatal(codigo, error) {
+    console.warn("[" + codigo + "]", error);
+    try {
+        if (window.COMACO_OBS && typeof window.COMACO_OBS.recordError === "function") {
+            window.COMACO_OBS.recordError(codigo, error instanceof Error ? error : new Error(String(error)));
         }
+    } catch (e) {
+        // Reporting must never break the caller.
+    }
+}
+
+function esperarConLimite(promesa, limiteMs, codigo) {
+    return new Promise(function (resolve, reject) {
+        var temporizador = setTimeout(function () {
+            reject(new Error(codigo + ": sin respuesta en " + limiteMs + " ms"));
+        }, limiteMs);
+        Promise.resolve(promesa).then(function (valor) {
+            clearTimeout(temporizador);
+            resolve(valor);
+        }, function (error) {
+            clearTimeout(temporizador);
+            reject(error);
+        });
     });
+}
+
+// Gets the location and inserts the user trace. It always resolves with `datos`
+// (`ubicacionObtenida` and `registroGuardado` tell what happened) and never waits forever:
+// 83 of its 84 callers await it without a catch while a progress dialog is open.
+async function obtenerUbicacionEInsertarLog(userUsuario, datos, location = null) {
+    let ubicacionObtenida = false;
+    try {
+        if (!location || esUbicacionAntigua(location.time)) {
+            const position = await esperarConLimite(new Promise((positionResolve, positionReject) => {
+                navigator.geolocation.getCurrentPosition(
+                    positionResolve,
+                    positionReject,
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            }), TRAZABILIDAD_LIMITE_MS, "TRAZABILIDAD_UBICACION");
+
+            datos.latitud = position.coords.latitude;
+            datos.longitud = position.coords.longitude;
+            datos.timestamp = position.timestamp;
+        } else {
+            // Use the last known location
+            datos.latitud = location.latitude;
+            datos.longitud = location.longitude;
+            datos.timestamp = location.time;
+            datos.provider = location.provider;
+        }
+        ubicacionObtenida = true;
+    } catch (error) {
+        console.error('Error al obtener la ubicación:', error && error.message ? error.message : error);
+    }
+
+    datos.ubicacionObtenida = ubicacionObtenida;
+    try {
+        // The trace is inserted even when no location was obtained
+        await esperarConLimite(insertLogUsuario(userUsuario, datos), TRAZABILIDAD_LIMITE_MS, "TRAZABILIDAD_INSERCION");
+        datos.registroGuardado = true;
+    } catch (error) {
+        datos.registroGuardado = false;
+        reportarErrorNoFatal("TRAZABILIDAD_INSERCION", error);
+    }
+    return datos;
 }
 
 
@@ -51,12 +79,12 @@ async function obtenerUbicacionEInsertarLog(userUsuario, datos, location = null)
 async function generarDataTrazabilidad(accionParametro, userParametro, metadata = {}) {
 
     let user_agent = {
-        device: device,
+        device: typeof device !== "undefined" ? device : null,
         versionApp: Obtener_dato_local("version_app")
     }
     const datos = {
         accion: accionParametro,
-        usu_usuario_sistema: userParametro.toLowerCase().trim(),
+        usu_usuario_sistema: String(userParametro || "").toLowerCase().trim(),
         versionApp: Obtener_dato_local("version_app"),
         user_agent: user_agent,
         ip_address: null,

@@ -283,6 +283,14 @@ async function capturar_evidencia_camion_vacio(tipo_evidencia) {
 
 
 async function cargar_evidencia_camion_vacio(evidencia, tipo) {
+    try {
+        await cargar_evidencia_camion_vacio_interno(evidencia, tipo);
+    } catch (error) {
+        manejarErrorProcesoEvidencia("EVIDENCIA_CAMION_VACIO", error);
+    }
+}
+
+async function cargar_evidencia_camion_vacio_interno(evidencia, tipo) {
 
     app.dialog.preloader("Cargando...");
     const accion = tipo == constantes.tipoEvidencia.camionVacio1 ? TipoAccionTypes.CAPTURA_EVIDENCIA_CAMION_VACIO1 : TipoAccionTypes.CAPTURA_EVIDENCIA_CAMION_VACIO2;
@@ -317,7 +325,7 @@ async function cargar_evidencia_camion_vacio(evidencia, tipo) {
         encuentraFotoFueraGeocerca = false;
         validarGeocerca(gde_actual.GDE_COD_ORIGEN).then((resultado) => {
             let resultadoValidacion = resultado.validacion;
-            validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.inicial).then(async (resultado) => {
+            return validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.inicial).then(async (resultado) => {
 
                 let intentos = 0;
                 let resultadoUbicacionSimulada = await detectarUbicacionSimulada();
@@ -485,9 +493,7 @@ async function cargar_evidencia_camion_vacio(evidencia, tipo) {
 
 
         }).catch((e) => {
-            app.dialog.close();
-            app.dialog.alert(e, "GFE")
-            reject(e);
+            manejarRechazoEvidencia("EVIDENCIA_CAMION_VACIO", e);
         });
 
     } else {

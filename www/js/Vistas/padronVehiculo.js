@@ -235,6 +235,14 @@ async function capturar_evidencia_padron(tipo_evidencia) {
 
 
 async function cargar_evidencia_padron_vehiculo(evidencia, tipo) {
+    try {
+        await cargar_evidencia_padron_vehiculo_interno(evidencia, tipo);
+    } catch (error) {
+        manejarErrorProcesoEvidencia("EVIDENCIA_PADRON", error);
+    }
+}
+
+async function cargar_evidencia_padron_vehiculo_interno(evidencia, tipo) {
 
     if (tipo == constantes.tipoEvidencia.padronVehiculo) {
         $$("#imagen_padron").attr("src", evidencia.ARCHIVO);
@@ -261,7 +269,7 @@ async function cargar_evidencia_padron_vehiculo(evidencia, tipo) {
 
             validarGeocerca(gde_actual.GDE_COD_ORIGEN).then((resultado) => {
                 let resultadoValidacion = resultado.validacion;
-                validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.final).then(async (resultado) => {
+                return validarCierreControl(resultadoValidacion, id_gde_actual, constantes.tipoPunto.final).then(async (resultado) => {
 
 
                     let intentos = 0;
@@ -422,9 +430,7 @@ async function cargar_evidencia_padron_vehiculo(evidencia, tipo) {
 
 
             }).catch((e) => {
-                app.dialog.close();
-                app.dialog.alert(e, "GFE")
-                reject(e);
+                manejarRechazoEvidencia("EVIDENCIA_PADRON", e);
             });
 
         } else {

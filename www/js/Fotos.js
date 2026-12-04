@@ -259,10 +259,48 @@ function capturePhotoWithFile(idgde, tipo_evidencia) {
 }
 
 
-// Called if something bad happens.
-//
+var MENSAJE_ERROR_CAMARA = "No se pudo capturar la fotografía. Intente nuevamente.";
+var MENSAJE_ERROR_PROCESO_EVIDENCIA = "Ocurrió un problema al procesar la evidencia. Revise que la fotografía aparezca en la pantalla; si no aparece, captúrela nuevamente.";
+
+// The camera plugin reports a cancelled capture as an error ("No Image Selected").
+function esCancelacionCamara(message) {
+    return /no image selected|cancel/i.test(String(message || ""));
+}
+
+// Called when the camera returns without a photo. Cancelling is a normal choice of the
+// driver and shows nothing; it used to show a native English alert ("Failed because: ...").
 function onFail(message) {
-    alert('Failed because: ' + message);
+    if (esCancelacionCamara(message)) {
+        return;
+    }
+    reportarErrorNoFatal("CAMARA_ERROR", message);
+    app.dialog.alert(MENSAJE_ERROR_CAMARA, "GFE");
+}
+
+function cerrarDialogoSeguro() {
+    try {
+        app.dialog.close();
+    } catch (e) {
+        // No dialog open.
+    }
+}
+
+// Evidence flows open "Cargando..." and await several steps; any unexpected error used to
+// leave that dialog open forever. They now close it, tell the driver and report the error.
+function manejarErrorProcesoEvidencia(codigo, error) {
+    cerrarDialogoSeguro();
+    reportarErrorNoFatal(codigo, error);
+    app.dialog.alert(MENSAJE_ERROR_PROCESO_EVIDENCIA, "GFE");
+}
+
+// Geofence rejections carry a message for the driver (a string); anything else is a bug.
+function manejarRechazoEvidencia(codigo, motivo) {
+    if (typeof motivo === "string") {
+        cerrarDialogoSeguro();
+        app.dialog.alert(motivo, "GFE");
+        return;
+    }
+    manejarErrorProcesoEvidencia(codigo, motivo);
 }
 
 
