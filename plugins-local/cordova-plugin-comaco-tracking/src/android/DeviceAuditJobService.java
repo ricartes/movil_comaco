@@ -46,13 +46,13 @@ public final class DeviceAuditJobService extends JobService {
     @Override
     public synchronized boolean onStartJob(JobParameters params) {
         if (store != null) return false;
-        store = new DeviceAuditStore(getApplicationContext());
+        store = DeviceAuditStore.get(getApplicationContext());
         store.logEvent("AUDIT_NETWORK_AVAILABLE", "trigger=job jobId=" + params.getJobId());
         if (params.getJobId() == JOB_ID_RECOVERY) {
             store.expeditePending("job_network");
         }
         if (params.getJobId() == JOB_ID_DAILY) {
-            TrackingStore trackingStore = new TrackingStore(getApplicationContext());
+            TrackingStore trackingStore = TrackingStore.get(getApplicationContext());
             try {
                 PowerPolicyInspector inspector = new PowerPolicyInspector(getApplicationContext());
                 store.enqueueConfiguration(

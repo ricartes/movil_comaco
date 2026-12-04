@@ -20,7 +20,7 @@ final class DeviceAuditCoordinator {
         this.context = context.getApplicationContext();
         this.trackingStore = trackingStore;
         this.inspector = inspector;
-        this.auditStore = new DeviceAuditStore(this.context);
+        this.auditStore = DeviceAuditStore.get(this.context);
         this.uploader = new DeviceAuditUploader(auditStore, () -> {
             if (auditStore.hasPending() && auditStore.canUpload()) {
                 DeviceAuditJobService.schedule(this.context);

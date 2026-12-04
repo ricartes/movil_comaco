@@ -19,7 +19,7 @@ public final class ComacoTrackingPlugin extends CordovaPlugin {
     @Override
     protected void pluginInitialize() {
         instance = this;
-        store = new TrackingStore(cordova.getContext().getApplicationContext());
+        store = TrackingStore.get(cordova.getContext().getApplicationContext());
         inspector = new PowerPolicyInspector(cordova.getContext());
         try {
             deviceAudit = new DeviceAuditCoordinator(

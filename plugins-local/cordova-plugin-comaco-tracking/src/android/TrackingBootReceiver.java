@@ -34,7 +34,7 @@ public final class TrackingBootReceiver extends BroadcastReceiver {
             TrackingStore store = null;
 
             try {
-                store = new TrackingStore(appContext);
+                store = TrackingStore.get(appContext);
 
                 store.event("BOOT", action);
 

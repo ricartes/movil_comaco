@@ -52,7 +52,32 @@ final class TrackingStore extends SQLiteOpenHelper {
         boolean locationCallbackRecovered;
     }
 
-    TrackingStore(Context context) { super(context, DB_NAME, null, DB_VERSION); }
+    // One instance per process: every component used to open its own SQLiteOpenHelper on the
+    // same file, so concurrent writes failed with SQLITE_BUSY and killed the app (Crashlytics
+    // 2026-12-04). A single helper lets Android serialize access on one connection pool.
+    private static volatile TrackingStore shared;
+
+    static TrackingStore get(Context context) {
+        TrackingStore local = shared;
+        if (local == null) {
+            synchronized (TrackingStore.class) {
+                local = shared;
+                if (local == null) {
+                    local = new TrackingStore(context.getApplicationContext());
+                    shared = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    // The shared connection lives as long as the process; callers keep calling close() when
+    // they finish, which must not cut the database off from the other components.
+    @Override
+    public synchronized void close() {
+    }
+
+    private TrackingStore(Context context) { super(context, DB_NAME, null, DB_VERSION); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tracking_config (id INTEGER PRIMARY KEY CHECK(id=1), base_url TEXT NOT NULL, interval_ms INTEGER NOT NULL, distance_m REAL NOT NULL, batch_size INTEGER NOT NULL, timeout_ms INTEGER NOT NULL, max_short_retries INTEGER NOT NULL, schema_version INTEGER NOT NULL, migration_complete INTEGER NOT NULL DEFAULT 0, device_uuid TEXT NOT NULL, app_version TEXT NOT NULL, updated_ms INTEGER NOT NULL)");

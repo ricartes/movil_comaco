@@ -24,7 +24,7 @@ public final class ComacoTrackingFinalizationPlugin extends CordovaPlugin {
     }
 
     private void run(String action, JSONArray args, CallbackContext callback) {
-        TrackingStore store = new TrackingStore(
+        TrackingStore store = TrackingStore.get(
                 cordova.getContext().getApplicationContext());
         try {
             JSONObject input = args.getJSONObject(0);

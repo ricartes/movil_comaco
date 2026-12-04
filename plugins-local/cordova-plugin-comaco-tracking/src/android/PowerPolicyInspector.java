@@ -389,8 +389,22 @@ final class PowerPolicyInspector {
             return result;
         }
         result.put("status", "DISPONIBLE");
-        result.put("enabled", power.isLowPowerStandbyEnabled());
-        result.put("exempt", power.isExemptFromLowPowerStandby());
+        try {
+            result.put("enabled", power.isLowPowerStandbyEnabled());
+        } catch (Throwable error) {
+            result.put("enabled", "ERROR");
+        }
+        // isExemptFromLowPowerStandby() exists since API 34; calling it on Android 13 threw
+        // NoSuchMethodError and killed the app at startup (Crashlytics, Samsung A32).
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                result.put("exempt", power.isExemptFromLowPowerStandby());
+            } catch (Throwable error) {
+                result.put("exempt", "ERROR");
+            }
+        } else {
+            result.put("exempt", "API_NO_DISPONIBLE");
+        }
         return result;
     }
 

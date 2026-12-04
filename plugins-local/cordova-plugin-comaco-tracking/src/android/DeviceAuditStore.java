@@ -99,7 +99,32 @@ final class DeviceAuditStore extends SQLiteOpenHelper {
         }
     }
 
-    DeviceAuditStore(Context context) {
+    // One instance per process: every component used to open its own SQLiteOpenHelper on the
+    // same file, so concurrent writes failed with SQLITE_BUSY and killed the app (Crashlytics
+    // 2026-12-04). A single helper lets Android serialize access on one connection pool.
+    private static volatile DeviceAuditStore shared;
+
+    static DeviceAuditStore get(Context context) {
+        DeviceAuditStore local = shared;
+        if (local == null) {
+            synchronized (DeviceAuditStore.class) {
+                local = shared;
+                if (local == null) {
+                    local = new DeviceAuditStore(context.getApplicationContext());
+                    shared = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    // The shared connection lives as long as the process; callers keep calling close() when
+    // they finish, which must not cut the database off from the other components.
+    @Override
+    public synchronized void close() {
+    }
+
+    private DeviceAuditStore(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
         this.context = context.getApplicationContext();
         ensureInstallationIdentity();

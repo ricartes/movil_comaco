@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.util.Log;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
@@ -118,7 +119,7 @@ public final class TrackingForegroundService extends Service implements Location
         try {
             ContextCompat.startForegroundService(appContext, intent);
         } catch (RuntimeException exception) {
-            TrackingStore store = new TrackingStore(appContext);
+            TrackingStore store = TrackingStore.get(appContext);
             try {
                 store.event("SERVICE_START_ERROR", exception.getClass().getSimpleName());
             } finally {
@@ -138,11 +139,11 @@ public final class TrackingForegroundService extends Service implements Location
         RUNNING.set(true);
         createChannel();
         ensureForegroundOnce("Servicio de seguimiento activo");
-        store = new TrackingStore(getApplicationContext());
+        store = TrackingStore.get(getApplicationContext());
         startedWithPolicyOverride = store.lastStartUserOverrideUsed();
         store.recordServiceCreated(UUID.randomUUID().toString());
         try {
-            installationIdentityStore = new DeviceAuditStore(getApplicationContext());
+            installationIdentityStore = DeviceAuditStore.get(getApplicationContext());
         } catch (RuntimeException exception) {
             store.event("GPS_IDENTITY_UNAVAILABLE", exception.getClass().getSimpleName());
             installationIdentityStore = null;
@@ -310,10 +311,15 @@ public final class TrackingForegroundService extends Service implements Location
 
     @Override
     public void onLocationChanged(@NonNull Location location) {
-        store.recordLocationCallback(
-                System.currentTimeMillis(),
-                SystemClock.elapsedRealtime(),
-                locationRegistrationGeneration);
+        try {
+            store.recordLocationCallback(
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                    locationRegistrationGeneration);
+        } catch (RuntimeException error) {
+            // Health heartbeat only: losing one update must never kill the app.
+            Log.w("ComacoTracking", "Could not record the location callback", error);
+        }
         publishCurrentHealth("location_callback");
         long fixElapsedRealtimeNanos = location.getElapsedRealtimeNanos();
 
